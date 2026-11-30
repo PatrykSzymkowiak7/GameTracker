@@ -1,13 +1,19 @@
 import GameCard from "../components/GameCard";
 import { type Game, type GamePlatform, type Developer, 
-    type Genre, type GameStatus, GAME_STATUSES, type CreateGameRequest } from "../types/game";
+    type Genre, type GameStatus, GAME_STATUSES, type CreateGameRequest, 
+    type UpdateGameRequest} from "../types/game";
 import { useState, useEffect } from "react";
-import { getGames, deleteGame, getDevelopers, getGenres, getPlatforms, createGame } from "../services/gameService";
+import { getGames, deleteGame, getDevelopers, getGenres, getPlatforms, createGame, updateGame } from "../services/gameService";
 import { useAuth } from "../context/AuthContext"; 
 import { UnauthorizedError } from "../errors/UnauthorizedError";
+import { ReceiptTurkishLiraIcon } from "lucide-react";
 
 function GamesPage() {
     const [games, setGames] = useState<Game[]>([]);
+    const [currentPage, setCurrentPage] = useState(1);
+    const [pageSize, setPageSize] = useState(9);
+    const [totalPages, setTotalPages] = useState(0);
+
     const [newTitle, setNewTitle] = useState("");
     const [newHours, setNewHours] = useState(0);
     const [selectedGenreIds, setSelectedGenreIds] = useState<number[]>([]);
@@ -19,17 +25,30 @@ function GamesPage() {
     const [error, setError] = useState<string | null>(null);
     const { token, logout } = useAuth();
     const [editingGame, setEditingGame] = useState<Game | null>(null);
-    const [editTitle, setEditingTitle] = useState("");
-    const [editHours, setEditHours] = useState(0);
     const [developers, setDevelopers] = useState<Developer[]>([]);
     const [genres, setGenres] = useState<Genre[]>([]);
     const [platforms, setPlatforms] = useState<GamePlatform[]>([]);
     const [isAddFormVisible, setIsAddFormVisible] = useState(false);
+    const [validationErrors, setValidationErrors] = useState<{
+        title?: string;
+        developerId?: string;
+        genreIds?: string;
+        platformIds?: string;
+        hours?: string;
+        rating?: string;
+    }>({});
 
     const totalHours = games.reduce(
         (sum, game) => sum + game.hoursPlayed,
         0
     );
+
+    function clearValidationError(field: keyof typeof validationErrors){
+        setValidationErrors(currentErrors => ({
+            ...currentErrors,
+            [field]: undefined
+        }))
+    }
 
     function handlePlatformChange(platformId: number){
         setSelectedPlatformIds(currentIds => {
@@ -49,39 +68,132 @@ function GamesPage() {
 
             return[...currentIds, genreId];
         });
-    };
+    }; 
+
+    async function invokeUpdate(game: Game){
+        const valid = validateForm(token,
+            newTitle,
+            selectedPlatformIds,
+            selectedGenreIds,
+            developerId,
+            rating,
+            newHours
+        )
+
+        if(!valid){
+            return;
+        }
+
+        const request: UpdateGameRequest = {
+            title: newTitle,
+            developerId: Number(developerId),
+            genreIds: selectedGenreIds,
+            platformIds: selectedPlatformIds,
+            status: selectedGameStatus,
+            rating: rating,
+            hoursPlayed: newHours
+        }
+
+        try{
+            setIsLoading(true);
+
+            const response = await updateGame(token!, game.id, request);
+
+            setGames(prev => prev.map(g => g.id === response.id ? response : g))
+            setEditingGame(null);
+            setNewTitle("");
+            setNewHours(0);
+            setDeveloperId("");
+            setSelectedGenreIds([]);
+            setSelectedPlatformIds([]);
+            setRating(null);
+            setIsAddFormVisible(false);
+        }
+        catch(error){
+            if(error instanceof Error){
+                if(error instanceof UnauthorizedError){
+                    logout();
+                    return;
+                }
+
+                setError(error.message);
+            }
+        }
+        finally{
+            setIsLoading(false);
+        }
+    }
+
+    function validateForm(
+        token: string | null,
+        title: string, 
+        platformIds: number[], 
+        genreIds: number[], 
+        developerId: string,
+        rating: number | null,
+        hours: number) : boolean{
+        const errors: typeof validationErrors = {};
+
+        if(!token){
+            setError("Token is empty");
+            setValidationErrors({});
+            return false;
+        }
+        
+        if(!title.trim()){
+            errors.title = "Title is required";
+        }
+
+        if(platformIds.length === 0){
+            errors.platformIds = "Select at least one platform";
+        }
+
+        if(genreIds.length === 0){
+            errors.genreIds = "Select at least one genre";
+        }
+
+        if(developerId === ""){
+            errors.developerId = "Select a developer";
+        }
+
+        if(rating !== null && (!Number.isFinite(rating) || rating < 0 || rating > 10)){
+            errors.rating = "Rating must be between 0 and 10";
+        }
+
+        if(!Number.isFinite(hours) || hours < 0){
+            errors.hours = "Hours played must be a non-negative number";
+        }
+
+        setValidationErrors(errors);
+
+        return Object.keys(errors).length === 0;
+    }
     
     function handleEdit(game: Game){
         setEditingGame(game);
-        setEditingTitle(game.title);
-        setEditHours(game.hoursPlayed);
+
+        setNewTitle(game.title);
+        setNewHours(game.hoursPlayed);
+        setDeveloperId(String(game.developer?.id ?? ""));
+        setSelectedGenreIds(game.genres.map(g => g.id));
+        setSelectedPlatformIds(game.platforms.map(g => g.id));
+        setSelectedGameStatus(game.status);
+        setRating(game.rating);
+
+        setIsAddFormVisible(false);
+        setError(null);
     }
 
     async function handleAddGame() {
-        setError("");
+        const valid = validateForm(token,
+            newTitle, 
+            selectedPlatformIds, 
+            selectedGenreIds, 
+            developerId,
+            rating,
+            newHours);
 
-        if(!token){
-            setError("Token is null");
-            return;
-        }
-
-        if (!newTitle.trim()) {
-            setError("Title is empty");
-            return;
-        }
-
-        if(selectedPlatformIds.length === 0){
-            setError("Select platforms");
-            return;
-        }
-        
-        if(selectedGenreIds.length === 0){
-            setError("Select genres");
-            return;
-        }        
-        
-        if(developerId === ""){
-            setError("Select developer");
+        if(!valid){
             return;
         }
 
@@ -98,7 +210,7 @@ function GamesPage() {
         try{
             setIsLoading(true);
 
-            const response = await createGame(token, request);
+            const response = await createGame(token!, request);
 
             setGames(currentGames => [...currentGames, response]);
 
@@ -111,22 +223,31 @@ function GamesPage() {
             setIsAddFormVisible(false);
         }
         catch(error){
-            if(error instanceof UnauthorizedError){
-                logout();
-                return;
-            }
-
             if(error instanceof Error){
+                if(error instanceof UnauthorizedError){
+                    logout();
+                    return;
+                }
+
                 setError(error.message);
             }
+
         }
         finally{
             setIsLoading(false);
         }
     }
 
-    async function handleDeleteGame(id: number){
+    async function handleDelete(id: number){
         setError(null);
+
+        const confirmed = window.confirm(
+            "Are you sure you want to delete this game?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
 
         if(!token){
             setError("Token is null");
@@ -141,15 +262,24 @@ function GamesPage() {
         try{
             setIsLoading(true);
             await deleteGame(token, id);
-            setGames(currentGames => currentGames.filter(g => g.id !== id));
-        }
-        catch(error){
-            if(error instanceof UnauthorizedError){
-                logout();
+            
+            const result = await getGames(token, currentPage, pageSize);
+
+            if(result.items.length === 0 && currentPage > 1){
+                setCurrentPage(current => current - 1);
                 return;
             }
 
+            setGames(result.items);
+            setTotalPages(result.totalPages);
+        }
+        catch(error){
             if(error instanceof Error){
+                if(error instanceof UnauthorizedError){
+                    logout();
+                    return;
+                }
+
                 setError(error.message);
             }
         }
@@ -169,12 +299,13 @@ function GamesPage() {
                 }
                 
                 const [data, developers, genres, platforms] = await Promise.all([
-                    getGames(token),
+                    getGames(token, currentPage, pageSize),
                     getDevelopers(token),
                     getGenres(token),
                     getPlatforms(token)
                 ]);
 
+                setTotalPages(data.totalPages);
                 setDevelopers(developers);
                 setPlatforms(platforms);
                 setGenres(genres);
@@ -186,7 +317,7 @@ function GamesPage() {
                         logout();
                         return;
                     }
-
+                    
                     setError(error.message);
                     console.error("Error loading games:", error.message);
                 }
@@ -197,7 +328,7 @@ function GamesPage() {
         }
 
         loadGames();
-    }, [token, logout]);
+    }, [token, logout, currentPage, pageSize]);
 
     return (
         <div>
@@ -229,11 +360,11 @@ function GamesPage() {
             </div>
 
         
-        {isAddFormVisible && (
+            {(isAddFormVisible || editingGame !== null) && (
             <form
             onSubmit={(event) => {
                 event.preventDefault();
-                handleAddGame();
+                editingGame ? invokeUpdate(editingGame) : handleAddGame();
             }}
             className="mb-8 rounded-xl border border-slate-700 bg-slate-800 p-6"
             >
@@ -250,10 +381,18 @@ function GamesPage() {
                             <input
                                 id="title"
                                 value={newTitle}
-                                onChange={(event) => setNewTitle(event.target.value)}
+                                onChange={(event) => {
+                                    setNewTitle(event.target.value);
+                                    clearValidationError("title");
+                                }}
                                 placeholder="Game title"
                                 className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white focus:border-blue-500 focus:outline-none"
                             />
+                            {validationErrors.title && (
+                                <p className="text-sm text-red-500">
+                                    {validationErrors.title}
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
@@ -263,7 +402,10 @@ function GamesPage() {
                             <select
                                 id="developer"
                                 value={developerId}
-                                onChange={(event) => setDeveloperId(event.target.value)}
+                                onChange={(event) => {
+                                    setDeveloperId(event.target.value);
+                                    clearValidationError("developerId");
+                                }}
                                 className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white focus:border-blue-500 focus:outline-none"
                             >
                                 <option value="">Select developer</option>
@@ -273,6 +415,11 @@ function GamesPage() {
                                     </option>
                                 ))}
                             </select>
+                            {validationErrors.developerId && (
+                                <p className="text-sm text-red-500">
+                                    {validationErrors.developerId}
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
@@ -313,13 +460,21 @@ function GamesPage() {
                                             type="checkbox"
                                             value={genre.id}
                                             checked={selectedGenreIds.includes(genre.id)}
-                                            onChange={() => handleGenreChange(genre.id)}
+                                            onChange={() => {
+                                                handleGenreChange(genre.id);
+                                                clearValidationError("genreIds")
+                                            }}
                                             className="accent-blue-500"
                                         />
                                         {genre.name}
                                     </label>
                                 ))}
                             </div>
+                            {validationErrors.genreIds && (
+                                <p className="text-sm text-red-500">
+                                    {validationErrors.genreIds}
+                                </p>
+                            )}
                         </div>
 
                         <div>
@@ -334,13 +489,21 @@ function GamesPage() {
                                             type="checkbox"
                                             value={platform.id}
                                             checked={selectedPlatformIds.includes(platform.id)}
-                                            onChange={() => handlePlatformChange(platform.id)}
+                                            onChange={() => {
+                                                handlePlatformChange(platform.id);
+                                                clearValidationError("platformIds");
+                                            }}
                                             className="accent-blue-500"
                                         />
                                         {platform.name}
                                     </label>
                                 ))}
                             </div>
+                            {validationErrors.platformIds && (
+                                <p className="text-sm text-red-500">
+                                    {validationErrors.platformIds}
+                                </p>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -360,9 +523,17 @@ function GamesPage() {
                                 type="number"
                                 min="0"
                                 value={newHours}
-                                onChange={(event) => setNewHours(event.target.valueAsNumber)}
+                                onChange={(event) => {
+                                    setNewHours(event.target.valueAsNumber);
+                                    clearValidationError("hours");
+                                }}
                                 className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white focus:border-blue-500 focus:outline-none"
                             />
+                            {validationErrors.hours && (
+                                <p className="text-sm text-red-500">
+                                    {validationErrors.hours}
+                                </p>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-2">
@@ -379,80 +550,56 @@ function GamesPage() {
                                 onChange={(event) => {
                                     const value = event.target.valueAsNumber;
                                     setRating(Number.isNaN(value) ? null : value);
+                                    clearValidationError("rating");
                                 }}
                                 className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-white focus:border-blue-500 focus:outline-none"
                             />
+                            {validationErrors.rating && (
+                                <p className="text-sm text-red-500">
+                                    {validationErrors.rating}
+                                </p>
+                            )}
                         </div>
                     </div>
 
-                    <div className="mt-6 flex justify-end">
+                    <div className="mt-6 flex items-center justify-between">
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setValidationErrors({});
+                                setError(null);
+                                setIsAddFormVisible(false); 
+                                setEditingGame(null);
+                            }}
+                            disabled={isLoading}
+                            className="rounded-lg bg-red-700 px-4 py-3 font-medium text-slate-400 transition hover:bg-red-900 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            Cancel
+                        </button>
+                        
+                    
                         <button
                             type="submit"
                             disabled={isLoading}
                             className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            {isLoading ? "Saving..." : "Add game"}
+                            {isLoading ? "Saving..." : editingGame ? "Save changes" : "Add game"}
                         </button>
-
-                        <button
-                            type="button"
-                            onClick={() => setIsAddFormVisible(false)}
-                            className="rounded-lg border border-slate-600 px-4 py-2 text-slate-300 hover:bg-slate-700"
-                        >
-                            Cancel
-                        </button>
+                    
                     </div>
                 </div>
             </form>
-        )}
+            )}
 
-        <button
-            type="button"
-            onClick={() => setIsAddFormVisible(true)}
-            className="mb-6 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-        >
-                + Add game
-        </button>
-
-
-            {editingGame && (
-                <form
-                onSubmit={(event) => {
-                    event.preventDefault();
-                }}
-                className="mb-8 flex flex-wrap gap-3"
+            {!editingGame && (
+                <button
+                    type="button"
+                    onClick={() => setIsAddFormVisible(true)}
+                    className="mb-6 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
                 >
-
-                    <input
-                        value={editTitle}
-                        onChange={(event) => setEditingTitle(event.target.value)}
-                        placeholder="Game title"
-                        className="rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
-                    />
-
-                    <input
-                        type="number"
-                        min="0"
-                        value={editHours}
-                        onChange={(event) => setEditHours(event.target.valueAsNumber)}
-                        className="w-32 rounded-lg border border-slate-700 bg-slate-800 p-3 text-white"
-                    />
-
-                    <button
-                        type="button"
-                        onClick={() => setEditingGame(null)}
-                        className="rounded-lg bg-slate-600 px-5 py-3 font-semibold hover:bg-slate-700"
-                    >
-                        Cancel
-                    </button>
-
-                    <button
-                        type="submit"
-                        className="rounded-lg bg-blue-600 px-5 py-3 font-semibold hover:bg-blue-700"
-                    >
-                        Save
-                    </button>
-                 </form>
+                        + Add game
+                </button>
+                
             )}
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -462,8 +609,44 @@ function GamesPage() {
 
                 {!error && !isLoading && (
                     games.map(game => (
-                        <GameCard key={game.id} game={game} onEdit={(selectedGame) => handleEdit(selectedGame)} />
+                        <GameCard 
+                            key={game.id} 
+                            game={game} 
+                            onEdit={handleEdit} 
+                            onDelete={handleDelete}
+                        />
                     )))}
+            </div>
+            <div className="flex items-center justify-center gap-5 mt-8">
+                <button
+                    onClick={() => setCurrentPage(current => current - 1)}
+                    disabled={currentPage <= 1}
+                    className="px-4 py-2 rounded-lg border border-gray-600
+                                bg-gray-800 text-white
+                                hover:bg-gray-700 transition-colors
+                                disabled:opacity-40 disabled:cursor-not-allowed
+                                disabled:hover:bg-gray-800"
+                >
+                    Previous
+                </button>
+
+                <span className="text-sm text-gray-300">
+                    Page <span className="font-semibold text-white">{currentPage}</span>
+                    {" "}of{" "}
+                    <span className="font-semibold text-white">{totalPages}</span>
+                </span>
+                
+                <button
+                    onClick={() => setCurrentPage(current=>current+1)}
+                    disabled={currentPage >= totalPages}
+                    className="px-4 py-2 rounded-lg border border-gray-600
+                                bg-gray-800 text-white
+                                hover:bg-gray-700 transition-colors
+                                disabled:opacity-40 disabled:cursor-not-allowed
+                                disabled:hover:bg-gray-800"
+                >
+                    Next
+                </button>
             </div>
         </div>
     );

@@ -2,8 +2,12 @@
 import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre } from "../types/game";
 import { apiRequest } from "../api/apiClient";
 
-export function getGames(token: string): Promise<PagedResult<Game>>{
-    return apiRequest<PagedResult<Game>>("/api/v1/Games", token)
+export function getGames(
+    token: string,
+    page: number,
+    pageSize: number
+): Promise<PagedResult<Game>>{
+    return apiRequest<PagedResult<Game>>(`/api/v1/Games?page=${page}&pageSize=${pageSize}`, token)
 }
 
 export function createGame(token: string, request: CreateGameRequest) : Promise<Game>{
