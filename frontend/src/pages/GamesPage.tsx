@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import { getGames, deleteGame, getDevelopers, getGenres, getPlatforms, createGame, updateGame } from "../services/gameService";
 import { useAuth } from "../context/AuthContext"; 
 import { UnauthorizedError } from "../errors/UnauthorizedError";
-import { ReceiptTurkishLiraIcon } from "lucide-react";
+import { Search } from "lucide-react";
 
 function GamesPage() {
     const [games, setGames] = useState<Game[]>([]);
@@ -37,11 +37,12 @@ function GamesPage() {
         hours?: string;
         rating?: string;
     }>({});
-
     const totalHours = games.reduce(
         (sum, game) => sum + game.hoursPlayed,
         0
     );
+    const [searchTerm, setSearchTerm] = useState("");
+    const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
 
     function clearValidationError(field: keyof typeof validationErrors){
         setValidationErrors(currentErrors => ({
@@ -263,7 +264,7 @@ function GamesPage() {
             setIsLoading(true);
             await deleteGame(token, id);
             
-            const result = await getGames(token, currentPage, pageSize);
+            const result = await getGames(token, currentPage, pageSize, debouncedSearchTerm);
 
             if(result.items.length === 0 && currentPage > 1){
                 setCurrentPage(current => current - 1);
@@ -299,7 +300,7 @@ function GamesPage() {
                 }
                 
                 const [data, developers, genres, platforms] = await Promise.all([
-                    getGames(token, currentPage, pageSize),
+                    getGames(token, currentPage, pageSize, debouncedSearchTerm),
                     getDevelopers(token),
                     getGenres(token),
                     getPlatforms(token)
@@ -328,7 +329,17 @@ function GamesPage() {
         }
 
         loadGames();
-    }, [token, logout, currentPage, pageSize]);
+    }, [token, logout, currentPage, pageSize, debouncedSearchTerm]);
+
+    useEffect(() => {
+        const timeoutId = setTimeout(() => {
+            setDebouncedSearchTerm(searchTerm.trim());
+            setCurrentPage(1);
+        }, 1000);
+
+        return () => clearTimeout(timeoutId);
+
+    }, [searchTerm]);
 
     return (
         <div>
@@ -601,6 +612,21 @@ function GamesPage() {
                 </button>
                 
             )}
+
+            <div className="relative mb-6">
+                <Search
+                    size={20}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                />
+
+                <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search by title..."
+                    className="w-full rounded-lg border border-slate-300 bg-white py-3 pl-10 pr-4 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
+                />
+            </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {isLoading && <p>Loading games...</p>}

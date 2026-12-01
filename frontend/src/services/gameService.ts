@@ -5,9 +5,19 @@ import { apiRequest } from "../api/apiClient";
 export function getGames(
     token: string,
     page: number,
-    pageSize: number
+    pageSize: number,
+    title?: string
 ): Promise<PagedResult<Game>>{
-    return apiRequest<PagedResult<Game>>(`/api/v1/Games?page=${page}&pageSize=${pageSize}`, token)
+    const params = new URLSearchParams({
+        page: page.toString(),
+        pageSize: pageSize.toString()
+    });
+
+    if(title?.trim()){
+        params.append("title", title.trim());
+    }
+
+    return apiRequest<PagedResult<Game>>(`/api/v1/Games?${params.toString()}`, token)
 }
 
 export function createGame(token: string, request: CreateGameRequest) : Promise<Game>{
