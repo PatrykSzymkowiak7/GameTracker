@@ -66,6 +66,9 @@ namespace GameTracker.Infrastructure.Repositories
                 games = games.Where(g =>
                     g.Platforms.Any(platform => platform.Id == query.PlatformId.Value));
 
+            if (!string.IsNullOrWhiteSpace(query.Title))
+                games = games.Where(g => g.Title.Contains(query.Title));
+
             if (!string.IsNullOrWhiteSpace(query.SortBy))
             {
                 games = query.SortBy.ToLower() switch

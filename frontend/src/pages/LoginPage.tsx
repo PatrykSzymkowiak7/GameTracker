@@ -1,17 +1,15 @@
 import { login } from "../services/authService";
 import { useState } from "react";
 import { useAuth } from "../context/AuthContext";
+import { useNavigate } from "react-router-dom";
 
-interface LoginPageProps{
-    onSwitchToRegister: () => void;
-}
-
-function LoginPage(props: LoginPageProps) {
+function LoginPage() {
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const { setToken } = useAuth();
+    const navigate = useNavigate();
 
     async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -24,6 +22,7 @@ function LoginPage(props: LoginPageProps) {
             localStorage.setItem("accessToken", response.accessToken);
             localStorage.setItem("tokenExpiresAtUtc", response.expiresAtUtc)
             setToken(response.accessToken);
+            navigate("/library");
         }
         catch (error) {
             if (error instanceof Error) {
@@ -76,7 +75,7 @@ function LoginPage(props: LoginPageProps) {
                     type="button"
                     disabled={isLoading}
                     className="font-semibold text-blue-400 hover:text-blue-300 hover:underline"
-                    onClick={props.onSwitchToRegister}
+                    onClick={() => navigate("/register")}
                 >
                 Register
                 </button>

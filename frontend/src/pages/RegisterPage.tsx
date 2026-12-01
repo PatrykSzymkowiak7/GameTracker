@@ -1,12 +1,9 @@
 import { useState, type FormEvent } from "react";
 import { type RegisterRequest } from "../types/auth";
 import { register } from "../services/authService";
+import { useNavigate } from "react-router-dom";
 
-export interface RegisterPageProps{
-    onSwitchToLogin: () => void;
-}
-
-export function RegisterPage(props: RegisterPageProps){
+export function RegisterPage(){
     const [username, setUsername] = useState("");
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
@@ -14,6 +11,7 @@ export function RegisterPage(props: RegisterPageProps){
     const [error, setError] = useState<string | null>(null);
     const [success, setSuccess] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const navigate = useNavigate();
 
     async function handleSubmit(event: FormEvent<HTMLFormElement>){
         event.preventDefault();
@@ -100,7 +98,7 @@ export function RegisterPage(props: RegisterPageProps){
                     type="button"
                     disabled={isLoading}
                     className="font-semibold text-blue-400 hover:text-blue-300 hover:underline"
-                    onClick={props.onSwitchToLogin}
+                    onClick={() => navigate("/login")}
                 >
                 Login
                 </button>

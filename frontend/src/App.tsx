@@ -1,33 +1,38 @@
-import GamesPage from "./pages/GamesPage";
-import Sidebar from "./components/SideBar";
-import LoginPage from "./pages/LoginPage";
-import { useAuth } from "./context/AuthContext";
+import { Navigate, Route, Routes } from "react-router-dom";
 import { useState } from "react";
+
+import GamesPage from "./pages/GamesPage";
+import LoginPage from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
+import StatisticsPage from "./pages/StatisticsPage";
+import SettingsPage from "./pages/SettingsPage";
+
+import MainLayout from "./layouts/MainLayout";
+import ProtectedRoute from "./components/ProtectedRoute";
+import PublicRoute from "./components/PublicRoute";
+import AuthLayout from "./layouts/AuthLayout";
 
 function App() {
-    const { token } = useAuth();
-    const [isRegistering, setIsRegistering] = useState(false);
-
-    if (!token) {
-        return (
-            <div className="flex min-h-screen items-center justify-center bg-slate-950 text-white">
-                {isRegistering ? 
-                    <RegisterPage onSwitchToLogin={() => setIsRegistering(false)}/> : 
-                    <LoginPage onSwitchToRegister={() => setIsRegistering(true)}/>}
-            </div>
-        );
-    }
-
     return (
-        <div className="min-h-screen bg-slate-950 text-white">
-            <div className="flex">
-                <Sidebar />
-                <main className="flex-1 p-8">
-                    <GamesPage />
-                </main>
-            </div>
-        </div>
+        <Routes>
+            <Route element={<PublicRoute />}>
+                <Route element={<AuthLayout />}>
+                    <Route path="/login" element={<LoginPage/>} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="*" element={<Navigate to="/login" replace />} />
+                </Route>
+            </Route>
+
+            <Route element={<ProtectedRoute />}>
+                <Route element={<MainLayout/>}>
+                    <Route path="/" element={<Navigate to="/library" replace />} />
+                    <Route path="/library" element={<GamesPage />} />
+                    <Route path="/statistics" element={<StatisticsPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="*" element={<Navigate to="/library" replace />} />
+                </Route>
+            </Route>
+        </Routes>
     );
 }
 
