@@ -6,7 +6,7 @@ import { useState, useEffect } from "react";
 import { getGames, deleteGame, getDevelopers, getGenres, getPlatforms, createGame, updateGame } from "../services/gameService";
 import { useAuth } from "../context/AuthContext"; 
 import { UnauthorizedError } from "../errors/UnauthorizedError";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 
 function GamesPage() {
     const [games, setGames] = useState<Game[]>([]);
@@ -626,6 +626,17 @@ function GamesPage() {
                     placeholder="Search by title..."
                     className="w-full rounded-lg border border-slate-300 bg-white py-3 pl-10 pr-4 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
                 />
+
+                {searchTerm && (
+                    <button
+                        type="button"
+                        onClick={() => setSearchTerm("")}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition hover:text-slate-700"
+                        aria-label="Clear search"
+                    >
+                        <X size={18} />
+                    </button>
+                )}
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -633,7 +644,7 @@ function GamesPage() {
 
                 {error && <p className="text-red-500">Error: {error}</p>}
 
-                {!error && !isLoading && (
+                {!error && !isLoading && games.length > 0 && (
                     games.map(game => (
                         <GameCard 
                             key={game.id} 
@@ -643,6 +654,23 @@ function GamesPage() {
                         />
                     )))}
             </div>
+
+            {!error && !isLoading && games.length === 0 && (
+                <div className="py-12 text-center">
+                    <h3 className="text-xl font-semibold ttext-slate-700">
+                        {debouncedSearchTerm
+                            ? "No games found"
+                            : "Your library is empty"}
+                    </h3>
+
+                    <p className="mt-2 text-slate-500">
+                        {debouncedSearchTerm
+                            ? `No games match "${debouncedSearchTerm}". Try another title.`
+                            : "Add your first game to get started!"}
+                    </p>
+                </div>
+            )}
+
             <div className="flex items-center justify-center gap-5 mt-8">
                 <button
                     onClick={() => setCurrentPage(current => current - 1)}
