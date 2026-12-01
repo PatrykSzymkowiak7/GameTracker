@@ -67,7 +67,7 @@ namespace GameTracker.Infrastructure.Repositories
                     g.Platforms.Any(platform => platform.Id == query.PlatformId.Value));
 
             if (!string.IsNullOrWhiteSpace(query.Title))
-                games = games.Where(g => g.Title.Contains(query.Title));
+                games = games.Where(g => g.Title.ToUpper().Contains(query.Title.ToUpper()));
 
             if (!string.IsNullOrWhiteSpace(query.SortBy))
             {
