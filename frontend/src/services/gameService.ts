@@ -1,12 +1,15 @@
 
-import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre } from "../types/game";
+import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre, GameStatus } from "../types/game";
 import { apiRequest } from "../api/apiClient";
 
 export function getGames(
     token: string,
     page: number,
     pageSize: number,
-    title?: string
+    title?: string,
+    status?: GameStatus,
+    genreId?: number,
+    platformId?: number
 ): Promise<PagedResult<Game>>{
     const params = new URLSearchParams({
         page: page.toString(),
@@ -15,6 +18,18 @@ export function getGames(
 
     if(title?.trim()){
         params.append("title", title.trim());
+    }
+
+    if(status){
+        params.append("status", status);
+    }
+
+    if(genreId){
+        params.append("genreId", genreId.toString());
+    }
+
+    if(platformId){
+        params.append("platformId", platformId.toString());
     }
 
     return apiRequest<PagedResult<Game>>(`/api/v1/Games?${params.toString()}`, token)

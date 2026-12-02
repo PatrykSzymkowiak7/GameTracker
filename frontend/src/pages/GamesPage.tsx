@@ -43,6 +43,9 @@ function GamesPage() {
     );
     const [searchTerm, setSearchTerm] = useState("");
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
+    const [selectedStatus, setSelectedStatus] = useState<GameStatus | "">("");
+    const [selectedGenreId, setSelectedGenreId] = useState<number | "">("");
+    const [selectedPlatformId, setSelectedPlatformId] = useState<number | "">("");
 
     function clearValidationError(field: keyof typeof validationErrors){
         setValidationErrors(currentErrors => ({
@@ -300,7 +303,8 @@ function GamesPage() {
                 }
                 
                 const [data, developers, genres, platforms] = await Promise.all([
-                    getGames(token, currentPage, pageSize, debouncedSearchTerm),
+                    getGames(token, currentPage, pageSize, debouncedSearchTerm, selectedStatus || undefined, 
+                        selectedGenreId || undefined, selectedPlatformId || undefined),
                     getDevelopers(token),
                     getGenres(token),
                     getPlatforms(token)
@@ -329,7 +333,11 @@ function GamesPage() {
         }
 
         loadGames();
-    }, [token, logout, currentPage, pageSize, debouncedSearchTerm]);
+    }, [token, logout, currentPage, pageSize, debouncedSearchTerm, selectedStatus, selectedGenreId, selectedPlatformId]);
+
+    useEffect(() => {
+        setCurrentPage(1);
+    }, [selectedStatus, selectedGenreId, selectedPlatformId]);
 
     useEffect(() => {
         const timeoutId = setTimeout(() => {
@@ -369,7 +377,6 @@ function GamesPage() {
                     </p>
                 </div>
             </div>
-
         
             {(isAddFormVisible || editingGame !== null) && (
             <form
@@ -637,6 +644,54 @@ function GamesPage() {
                         <X size={18} />
                     </button>
                 )}
+            </div>
+
+            <div className="mb-6 flex flex-col gap-4 md:flex-row">
+                <select
+                        value={selectedStatus}
+                        onChange={(e) => setSelectedStatus(e.target.value as GameStatus | "")}
+                        className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 md:w-64"
+                >
+                        <option value="">All statuses</option>
+
+                        {GAME_STATUSES.map(status => (
+                            <option key={status} value={status}>
+                                {status}
+                            </option>
+                        ))}
+                </select>
+
+                <select
+                    value={selectedGenreId}
+                    onChange={(e) => setSelectedGenreId(
+                        e.target.value === "" ? "" : Number(e.target.value)
+                    )}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 md:w-64"
+                >
+                    <option value="">All genres</option>
+
+                    {genres.map(genre => (
+                        <option key={genre.id} value={genre.id}>
+                            {genre.name}
+                        </option>
+                    ))}
+                </select>
+
+                <select
+                    value={selectedPlatformId}
+                    onChange={(e) => setSelectedPlatformId(
+                        e.target.value === "" ? "" : Number(e.target.value)
+                    )}
+                    className="w-full rounded-lg border border-slate-300 bg-white px-4 py-3 text-slate-900 outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 md:w-64"
+                >
+                    <option value="">All platforms</option>
+
+                    {platforms.map(platform => (
+                        <option key={platform.id} value={platform.id}>
+                            {platform.name}
+                        </option>
+                    ))}
+                </select>
             </div>
 
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
