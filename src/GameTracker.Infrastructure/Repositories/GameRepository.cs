@@ -1,6 +1,7 @@
 ﻿using GameTracker.Application.DTOs;
 using GameTracker.Application.Interfaces;
 using GameTracker.Domain.Entities;
+using GameTracker.Domain.Enums;
 using GameTracker.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using System;
@@ -175,6 +176,40 @@ namespace GameTracker.Infrastructure.Repositories
                 .AsNoTracking()
                 .OrderBy(g => g.Name)
                 .ToListAsync();
+        }
+
+        public async Task<GameStatistics> GetGameStatisticsAsync(int userId)
+        {
+            var games = _context.Games.Where(g => g.UserId == userId);
+
+            var summary = await games
+                .GroupBy(_ => 1)
+                .Select(group => new
+                {
+                    TotalGames = group.Count(),
+                    AverageRating = group.Average(g => g.Rating),
+                    CompletedGames = group.Count(g => g.Status == GameStatus.Completed),
+                    TotalHoursPlayed = group.Sum(g => g.HoursPlayed)
+                })
+                .FirstOrDefaultAsync();
+
+            var gamesByStatus = await games
+                .GroupBy(game => game.Status)
+                .ToDictionaryAsync(
+                    group => group.Key,
+                    group => group.Count()
+                );
+
+            GameStatistics statistics = new()
+            {
+                AverageRating = summary?.AverageRating ?? 0,
+                CompletedGames = summary?.CompletedGames ?? 0,
+                TotalGames = summary?.TotalGames ?? 0,
+                TotalHoursPlayed = summary?.TotalHoursPlayed ?? 0,
+                GamesByStatus = gamesByStatus
+            };
+
+            return statistics;
         }
     }
 }

@@ -3,6 +3,7 @@ using GameTracker.Application.DTOs;
 using GameTracker.Application.Exceptions;
 using GameTracker.Application.Interfaces;
 using GameTracker.Domain.Entities;
+using GameTracker.Domain.Enums;
 using System.Reflection.Metadata.Ecma335;
 
 namespace GameTracker.Application.Services
@@ -169,6 +170,13 @@ namespace GameTracker.Application.Services
             await _repository.UpdateAsync(game, _currentUserService.UserId);
 
             return _mapper.Map<GameDto>(game);
+        }
+
+        public async Task<GameStatisticsDto> GetGameStatisticsAsync()
+        {
+            var statistics = await _repository.GetGameStatisticsAsync(_currentUserService.UserId);
+
+            return _mapper.Map<GameStatisticsDto>(statistics);
         }
     }
 }

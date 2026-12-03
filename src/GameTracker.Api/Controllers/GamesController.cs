@@ -67,5 +67,13 @@ namespace GameTracker.Api.Controllers
 
             return game != null ? Ok(game) : NotFound();
         }
+
+        [HttpGet("statistics")]
+        public async Task<ActionResult<GameStatisticsDto>> GetGameStatistics()
+        {
+            var statistics = await _gameService.GetGameStatisticsAsync();
+
+            return Ok(statistics);
+        }
     }
 }
