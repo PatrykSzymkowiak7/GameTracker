@@ -13,6 +13,6 @@ namespace GameTracker.Application.Interfaces
         Task<IEnumerable<GenreDto>> GetGenresAsync();
         Task<IEnumerable<GamePlatformDto>> GetPlatformsAsync();
         Task<IEnumerable<DeveloperDto>> GetDevelopersAsync();
-
+        Task<GameStatisticsDto> GetGameStatisticsAsync();
     }
 }
