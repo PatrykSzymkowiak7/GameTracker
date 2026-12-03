@@ -59,3 +59,11 @@ export interface Genre{
     id: number;
     name: string;
 }
+
+export interface GameStatistics{
+    totalGames: number;
+    totalHoursPlayed: number;
+    completedGames: number;
+    averageRating: number | null;
+    gamesByStatus: Record<GameStatus, number>;
+}

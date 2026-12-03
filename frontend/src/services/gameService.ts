@@ -1,5 +1,5 @@
 
-import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre, GameStatus } from "../types/game";
+import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre, GameStatus, GameStatistics } from "../types/game";
 import { apiRequest } from "../api/apiClient";
 
 export function getGames(
