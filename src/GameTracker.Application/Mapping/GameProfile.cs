@@ -15,6 +15,7 @@ namespace GameTracker.Application.Mapping
             CreateMap<Developer, DeveloperDto>();
             CreateMap<Genre, GenreDto>();
             CreateMap<GamePlatform, GamePlatformDto>();
+            CreateMap<GameStatistics, GameStatisticsDto>();
         }
     }
 }

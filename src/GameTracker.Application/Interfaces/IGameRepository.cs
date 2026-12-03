@@ -22,5 +22,6 @@ namespace GameTracker.Application.Interfaces
         Task<IEnumerable<Genre>> GetAllGenresAsync();
         Task<IEnumerable<GamePlatform>> GetAllPlatformsAsync();
         Task<IEnumerable<Developer>> GetAllDevelopersAsync();
+        Task<GameStatistics> GetGameStatisticsAsync(int userId);
     }
 }
