@@ -3,6 +3,7 @@ using GameTracker.Infrastructure.Authentication;
 using GameTracker.Infrastructure.Data;
 using GameTracker.Infrastructure.Identity;
 using GameTracker.Infrastructure.Repositories;
+using GameTracker.Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -53,6 +54,7 @@ namespace GameTracker.Infrastructure.Extensions
                     tags: new[] { "ready" });
 
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<IUsersService, UsersService>();
 
             return services;
         }

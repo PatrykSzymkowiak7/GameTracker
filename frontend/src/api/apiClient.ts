@@ -1,4 +1,5 @@
 import { UnauthorizedError } from "../errors/UnauthorizedError";
+import { type ApiProblemDetails } from "../types/auth";
 
 export async function apiRequest<T>(
     endpoint: string,
@@ -20,7 +21,28 @@ export async function apiRequest<T>(
     }
 
     if(!response.ok){
-        throw new Error("Something went wrong");
+        let message = `Request failed with status ${response.status}`;
+        
+        try{
+            const problemDetails: ApiProblemDetails = await response.json();
+
+            message = problemDetails.detail
+                || problemDetails.title
+                || message;
+
+            if(problemDetails.errors){
+                const validationErrors = Object.values(problemDetails.errors).flat();
+
+                if(validationErrors.length > 0){
+                    message = validationErrors.join(" ");
+                }
+            }
+        }
+        catch{
+
+        }
+
+        throw new Error(message);
     }
 
     if(response.status === 204){

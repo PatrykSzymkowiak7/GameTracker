@@ -351,13 +351,14 @@ function GamesPage() {
 
     return (
         <div>
-            <h1 className="mb-2 text-3xl font-bold">
-                My games
-            </h1>
-
-            <p className="mb-8 text-gray-400">
-                Manage your game collection.
-            </p>
+            <div>
+                <h1 className="mb-1 text-3xl font-bold">
+                    My games
+                </h1>
+                <p className="mb-8 text-slate-400">
+                    Manage your game collection.
+                </p>
+            </div>
 
             <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-3">
                 <div className="rounded-xl bg-slate-800 p-5">

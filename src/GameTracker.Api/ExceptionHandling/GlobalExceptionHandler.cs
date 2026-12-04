@@ -8,14 +8,16 @@ namespace GameTracker.Api.ExceptionHandling
     {
         private readonly ILogger<GlobalExceptionHandler> _logger;
 
-        private List<Type> HandledExceptions = new List<Type>()
+        private List<Type> KnownExceptions = new List<Type>()
         {
             typeof(GameNotFoundException),
             typeof(GameConflictException),
             typeof(DeveloperNotFoundException),
             typeof(GameValidationException),
             typeof(InvalidCredentialsException),
-            typeof(RegistrationException)
+            typeof(RegistrationException),
+            typeof(UserNotFoundException),
+            typeof(ChangePasswordException)
         };
 
         public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
@@ -28,7 +30,7 @@ namespace GameTracker.Api.ExceptionHandling
             Exception exception, 
             CancellationToken cancellationToken)
         {
-            if(!HandledExceptions.Contains(typeof(Exception)))
+            if(!KnownExceptions.Contains(typeof(Exception)))
             {
                 _logger.LogError(
                     exception,
@@ -43,6 +45,8 @@ namespace GameTracker.Api.ExceptionHandling
                 GameConflictException => StatusCodes.Status409Conflict,
                 RegistrationException => StatusCodes.Status400BadRequest,
                 InvalidCredentialsException => StatusCodes.Status401Unauthorized,
+                UserNotFoundException => StatusCodes.Status400BadRequest,
+                ChangePasswordException => StatusCodes.Status400BadRequest,
                 _ => StatusCodes.Status500InternalServerError
             };
 
@@ -54,6 +58,8 @@ namespace GameTracker.Api.ExceptionHandling
                 GameConflictException => "Game conflict",
                 RegistrationException => "Registration failed",
                 InvalidCredentialsException => "Invalid credentials",
+                UserNotFoundException => "User not found",
+                ChangePasswordException => "Changing password failed",
                 _ => "Internal server error"
             };
 
@@ -64,6 +70,8 @@ namespace GameTracker.Api.ExceptionHandling
                 GameConflictException => exception.Message,
                 InvalidCredentialsException => exception.Message,
                 RegistrationException => exception.Message,
+                UserNotFoundException => exception.Message,
+                ChangePasswordException => exception.Message,
                 _ => "An unhandlex exception occured."
             };
 

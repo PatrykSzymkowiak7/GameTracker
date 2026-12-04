@@ -1,5 +1,5 @@
 
-import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre, GameStatus, GameStatistics } from "../types/game";
+import type { Game, PagedResult, CreateGameRequest, UpdateGameRequest, Developer, GamePlatform, Genre, GameStatus } from "../types/game";
 import { apiRequest } from "../api/apiClient";
 
 export function getGames(
@@ -32,11 +32,11 @@ export function getGames(
         params.append("platformId", platformId.toString());
     }
 
-    return apiRequest<PagedResult<Game>>(`/api/v1/Games?${params.toString()}`, token)
+    return apiRequest<PagedResult<Game>>(`/api/v1/games?${params.toString()}`, token)
 }
 
 export function createGame(token: string, request: CreateGameRequest) : Promise<Game>{
-    return apiRequest<Game>("/api/v1/Games", token, {
+    return apiRequest<Game>("/api/v1/games", token, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -46,7 +46,7 @@ export function createGame(token: string, request: CreateGameRequest) : Promise<
 }
 
 export function deleteGame(token: string, id: number) : Promise<void>{
-    return apiRequest<void>("/api/v1/Games/" + id, token, {
+    return apiRequest<void>("/api/v1/games/" + id, token, {
         method: "DELETE"
     })
 }
@@ -62,13 +62,13 @@ export function updateGame(token: string, id: number, request: UpdateGameRequest
 }
 
 export function getDevelopers(token: string) : Promise<Developer[]>{
-    return apiRequest<Developer[]>("/api/v1/Developers", token);
+    return apiRequest<Developer[]>("/api/v1/developers", token);
 }
 
 export function getGenres(token: string) : Promise<Genre[]>{
-    return apiRequest<Genre[]>("/api/v1/Genres", token);
+    return apiRequest<Genre[]>("/api/v1/genres", token);
 }
 
 export function getPlatforms(token: string) : Promise<GamePlatform[]>{
-    return apiRequest<GamePlatform[]>("/api/v1/Platforms", token);
+    return apiRequest<GamePlatform[]>("/api/v1/platforms", token);
 }
