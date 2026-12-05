@@ -9,7 +9,6 @@ export function RegisterPage(){
     const [password, setPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
-    const [success, setSuccess] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
 
@@ -17,7 +16,6 @@ export function RegisterPage(){
         event.preventDefault();
 
         setError(null);
-        setSuccess(null);
 
         if(password !== confirmPassword){
             setError("Passwords do not match");
@@ -33,8 +31,15 @@ export function RegisterPage(){
         };
 
         try{
-            await register(credentials);
-            setSuccess("Registration successful! You can now log in.")
+            const response = await register(credentials);
+
+            if(response.ok){
+                navigate("/login", {
+                    state: {
+                        registrationSuccess: true
+                    }
+                });
+            }
         }
         catch(error){
             if(error instanceof Error){
@@ -105,7 +110,6 @@ export function RegisterPage(){
             </div>
 
             {error && <p className="text-sm text-red-400">{error}</p>}
-            {success && <p className="text-sm text-green-400">{success}</p>}
         </form>
     )
 }

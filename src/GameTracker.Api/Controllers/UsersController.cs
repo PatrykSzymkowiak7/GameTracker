@@ -32,5 +32,13 @@ namespace GameTracker.Api.Controllers
 
             return NoContent();
         }
+
+        [HttpDelete("me")]
+        public async Task<IActionResult> Delete(DeleteAccountDto dto)
+        {
+            await _usersService.DeleteAccountAsync(dto);
+
+            return NoContent();
+        }
     }
 }

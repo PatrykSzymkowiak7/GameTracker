@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
-import { getMyInfo, changePassword } from "../services/userService";
-import { type UserInfo, type ChangePasswordRequest } from "../types/user";
+import { getMyInfo, changePassword, deleteAccount } from "../services/userService";
+import { type UserInfo, type ChangePasswordRequest, type DeleteAccountRequest } from "../types/user";
+import { useNavigate } from "react-router-dom";
 
 function SettingsPage(){
-    const { token } = useAuth();
+    const { token, logout } = useAuth();
+    const navigate = useNavigate();
+
     const [error, setError] = useState("");
     const [loading, setLoading] = useState(false);
     const [userInfo, setUserInfo] = useState<UserInfo | null>(null);
@@ -16,6 +19,11 @@ function SettingsPage(){
     const [passwordSuccess, setPasswordSuccess] = useState("");
     const [changingPassword, setChangingPassword] = useState(false);
 
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deletingAccount, setDeletingAccount] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
+    const [deletePassword, setDeletePassword] = useState("");
+    
     useEffect(() => {
         async function fetchUserInfo(){
             setError("");
@@ -32,6 +40,8 @@ function SettingsPage(){
             catch(error){
                 if(error instanceof Error){
                     setError(error.message);
+
+                    logout();
                 }
                 else{
                     setError("An unknown error occurred");
@@ -92,6 +102,41 @@ function SettingsPage(){
         }
         finally{
             setChangingPassword(false);
+        }
+    }
+
+    async function handleDeleteAccount()
+    {
+        if(!token){
+            setDeleteError("User is not logged in.");
+            return;
+        }
+
+        try{
+            setDeletingAccount(true);
+            setDeleteError("");
+
+            const deleteAccountRequest: DeleteAccountRequest = {
+                password: deletePassword
+            }
+
+            await deleteAccount(token!, deleteAccountRequest);
+
+            sessionStorage.setItem("accountDeleteSuccess", "true");
+            logout();
+
+            navigate("/login", { replace: true });
+        }
+        catch(error){
+            if(error instanceof Error){
+                setDeleteError(error.message);
+            }
+            else{
+                setDeleteError("An unknown error occurred");
+            }
+        }
+        finally{
+            setDeletingAccount(false);
         }
     }
 
@@ -199,6 +244,101 @@ function SettingsPage(){
                             </button>
                         </form>
                     </section>
+
+                    <section className="max-w-2xl rounded-xl border border-red-900/50 bg-slate-800 p-6">
+                        <h2 className="text-lg font-semibold text-red-400">
+                            Delete Account
+                        </h2>
+                        <p className="mt-1 text-sm text-slate-400">
+                            Delete your account permamently.
+                        </p>
+                        <button 
+                            type="button"
+                            className="mt-6 rounded-lg bg-red-600 px-5 py-2.5 font-medium text-white transition hover:bg-red-500"
+                            onClick={() => setShowDeleteModal(true)}
+                        >
+                            Delete account
+                        </button>
+                    </section>
+
+                    {showDeleteModal && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="delete-modal-title"
+                                className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-800 p-6 shadow-xl"
+                            >
+
+                                <h2
+                                    id="delete-modal-title"
+                                    className="text-xl font-bold text-white"
+                                >
+                                    Delete Account?
+                                </h2>
+
+                                <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                                    Are you sure you want to permanently delete your account?
+                                    ALl your games and associated data will also be deleted.
+                                </p>
+
+                                <p className="mt-3 text-sm font-medium text-red-400">
+                                    This action cannot be undone.
+                                </p>
+
+                                <div className="mt-4">
+                                    <label
+                                        htmlFor="delete-password"
+                                        className="mb-2 block text-sm front-medium text-slate-300"
+                                    >
+                                        Enter your current password
+                                    </label>
+
+                                    <input
+                                        required
+                                        id="delete-password"
+                                        type="password"
+                                        value={deletePassword}
+                                        onChange={(event) => setDeletePassword(event.target.value)}
+                                        placeholder="Current Password"
+                                        autoComplete="current-password"
+                                        className="w-full rounded-lg border border-slate-600 bg-slate-900 p-3 text-white focus:border-blue-500 focus:outline-none"
+                                    >
+                                    </input>
+                                </div>
+
+                                {deleteError && (
+                                    <p className="mt-4 text-sm text-red-400">
+                                        {deleteError}
+                                    </p>
+                                )}
+
+                                <div className="mt-6 flex justify-between gap-3">
+                                    <button
+                                        type="button"
+                                        disabled={deletingAccount}
+                                        onClick={() => {
+                                            setShowDeleteModal(false);
+                                            setDeleteError("");
+                                            setDeletePassword("");
+                                        }}
+                                        className="rounded-lg border border-slate-600 px-4 py-2.5 font-medium text-slate-300 transition hover:bg-slate-700 disabled:opacity-50"
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        disabled={deletingAccount || !deletePassword.trim()}
+                                        onClick={handleDeleteAccount}
+                                        className="rounded-lg bg-red-600 px-4 py-2.5 font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {deletingAccount ? "Deleting..." : "Delete permanently"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
 

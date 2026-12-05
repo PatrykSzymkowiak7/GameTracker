@@ -17,7 +17,8 @@ namespace GameTracker.Api.ExceptionHandling
             typeof(InvalidCredentialsException),
             typeof(RegistrationException),
             typeof(UserNotFoundException),
-            typeof(ChangePasswordException)
+            typeof(ChangePasswordException),
+            typeof(AccountDeleteException)
         };
 
         public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
@@ -34,7 +35,7 @@ namespace GameTracker.Api.ExceptionHandling
             {
                 _logger.LogError(
                     exception,
-                    "An unhandled exception ocurred.");
+                    "An unknown exception ocurred.");
             }
 
             var statusCode = exception switch
@@ -47,6 +48,7 @@ namespace GameTracker.Api.ExceptionHandling
                 InvalidCredentialsException => StatusCodes.Status401Unauthorized,
                 UserNotFoundException => StatusCodes.Status400BadRequest,
                 ChangePasswordException => StatusCodes.Status400BadRequest,
+                AccountDeleteException => StatusCodes.Status400BadRequest,
                 _ => StatusCodes.Status500InternalServerError
             };
 
@@ -60,6 +62,7 @@ namespace GameTracker.Api.ExceptionHandling
                 InvalidCredentialsException => "Invalid credentials",
                 UserNotFoundException => "User not found",
                 ChangePasswordException => "Changing password failed",
+                AccountDeleteException => "Deleting account failed",
                 _ => "Internal server error"
             };
 
@@ -72,7 +75,8 @@ namespace GameTracker.Api.ExceptionHandling
                 RegistrationException => exception.Message,
                 UserNotFoundException => exception.Message,
                 ChangePasswordException => exception.Message,
-                _ => "An unhandlex exception occured."
+                AccountDeleteException => exception.Message,
+                _ => "An unknown exception occured."
             };
 
             var problemDetails = new ProblemDetails

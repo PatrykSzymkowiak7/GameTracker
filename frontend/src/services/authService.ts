@@ -1,4 +1,5 @@
 import type { ApiProblemDetails, AuthResponse, LoginRequest, RegisterRequest } from "../types/auth";
+import { apiRequest } from "../api/apiClient";
 
 const API_AUTH_URL = "https://localhost:7089/api/auth";
 
@@ -11,12 +12,13 @@ async function login(credentials: LoginRequest): Promise<AuthResponse> {
     return await response.json();
 };
 
-async function register(credentials: RegisterRequest): Promise<void> {
-    const response = await postJson(`${API_AUTH_URL}/register`,
+async function register(credentials: RegisterRequest): Promise<Response> {
+    const response = await postJson(
+        `${API_AUTH_URL}/register`,
         credentials,
         "Registration failed");
 
-    return response.json();
+    return response;
 }
 
 async function postJson(url: string, body: unknown, fallbackMessage: string) : Promise<Response>{

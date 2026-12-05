@@ -18,9 +18,14 @@ namespace GameTracker.Infrastructure.Services
             _userManager = userManager;
         }
 
+        private async Task<ApplicationUser?> CurrentUserAsync()
+        {
+            return await _userManager.FindByIdAsync(_currentUserService.UserId.ToString());
+        }
+
         public async Task ChangePasswordAsync(ChangePasswordDto dto)
         {
-            var user = await _userManager.FindByIdAsync(_currentUserService.UserId.ToString());
+            var user = await CurrentUserAsync();
 
             if(user == null)
             {
@@ -42,9 +47,7 @@ namespace GameTracker.Infrastructure.Services
 
         public async Task<UserDto> GetCurrentUserAsync()
         {
-            var userId = _currentUserService.UserId;
-
-            var user = await _userManager.FindByIdAsync(userId.ToString());
+            var user = await CurrentUserAsync();
 
             if(user == null)
             {
@@ -57,6 +60,32 @@ namespace GameTracker.Infrastructure.Services
                 Email = user?.Email ?? string.Empty,
                 UserName = user?.UserName ?? string.Empty
             };
+        }
+
+        public async Task DeleteAccountAsync(DeleteAccountDto dto)
+        {
+            var user = await CurrentUserAsync();
+
+            if(user == null)
+            {
+                throw new UserNotFoundException();
+            }
+
+            var validPassword = await _userManager.CheckPasswordAsync(user, dto.Password);
+
+            if (!validPassword)
+            {
+                throw new AccountDeleteException("Password doesn't match");
+            }
+
+            var result = await _userManager.DeleteAsync(user);
+
+            if (!result.Succeeded)
+            {
+                var errors = result.Errors.Select(e => e.Description);
+
+                throw new AccountDeleteException(string.Join(" ", errors));
+            }
         }
     }
 }
