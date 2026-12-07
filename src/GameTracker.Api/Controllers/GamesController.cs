@@ -10,7 +10,7 @@ namespace GameTracker.Api.Controllers
     [Authorize]
     [ApiVersion(1.0)]
     [ApiController]
-    [Route("api/v{version:apiVersion}/[controller]")]
+    [Route("api/v{version:apiVersion}/games")]
     public class GamesController : ControllerBase
     {
         private readonly IGameService _gameService;

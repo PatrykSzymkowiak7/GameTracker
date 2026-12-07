@@ -8,14 +8,17 @@ namespace GameTracker.Api.ExceptionHandling
     {
         private readonly ILogger<GlobalExceptionHandler> _logger;
 
-        private List<Type> HandledExceptions = new List<Type>()
+        private List<Type> KnownExceptions = new List<Type>()
         {
             typeof(GameNotFoundException),
             typeof(GameConflictException),
             typeof(DeveloperNotFoundException),
             typeof(GameValidationException),
             typeof(InvalidCredentialsException),
-            typeof(RegistrationException)
+            typeof(RegistrationException),
+            typeof(UserNotFoundException),
+            typeof(ChangePasswordException),
+            typeof(AccountDeleteException)
         };
 
         public GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger)
@@ -28,11 +31,11 @@ namespace GameTracker.Api.ExceptionHandling
             Exception exception, 
             CancellationToken cancellationToken)
         {
-            if(!HandledExceptions.Contains(typeof(Exception)))
+            if(!KnownExceptions.Contains(typeof(Exception)))
             {
                 _logger.LogError(
                     exception,
-                    "An unhandled exception ocurred.");
+                    "An unknown exception ocurred.");
             }
 
             var statusCode = exception switch
@@ -43,6 +46,9 @@ namespace GameTracker.Api.ExceptionHandling
                 GameConflictException => StatusCodes.Status409Conflict,
                 RegistrationException => StatusCodes.Status400BadRequest,
                 InvalidCredentialsException => StatusCodes.Status401Unauthorized,
+                UserNotFoundException => StatusCodes.Status400BadRequest,
+                ChangePasswordException => StatusCodes.Status400BadRequest,
+                AccountDeleteException => StatusCodes.Status400BadRequest,
                 _ => StatusCodes.Status500InternalServerError
             };
 
@@ -54,6 +60,9 @@ namespace GameTracker.Api.ExceptionHandling
                 GameConflictException => "Game conflict",
                 RegistrationException => "Registration failed",
                 InvalidCredentialsException => "Invalid credentials",
+                UserNotFoundException => "User not found",
+                ChangePasswordException => "Changing password failed",
+                AccountDeleteException => "Deleting account failed",
                 _ => "Internal server error"
             };
 
@@ -64,7 +73,10 @@ namespace GameTracker.Api.ExceptionHandling
                 GameConflictException => exception.Message,
                 InvalidCredentialsException => exception.Message,
                 RegistrationException => exception.Message,
-                _ => "An unhandlex exception occured."
+                UserNotFoundException => exception.Message,
+                ChangePasswordException => exception.Message,
+                AccountDeleteException => exception.Message,
+                _ => "An unknown exception occured."
             };
 
             var problemDetails = new ProblemDetails
