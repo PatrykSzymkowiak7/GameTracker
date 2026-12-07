@@ -2,7 +2,7 @@ import GameCard from "../components/GameCard";
 import { type Game, type GamePlatform, type Developer, 
     type Genre, type GameStatus, GAME_STATUSES, type CreateGameRequest, 
     type UpdateGameRequest} from "../types/game";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getGames, deleteGame, getDevelopers, getGenres, getPlatforms, createGame, updateGame } from "../services/gameService";
 import { useAuth } from "../context/AuthContext"; 
 import { UnauthorizedError } from "../errors/UnauthorizedError";
@@ -46,6 +46,8 @@ function GamesPage() {
     const [selectedStatus, setSelectedStatus] = useState<GameStatus | "">("");
     const [selectedGenreId, setSelectedGenreId] = useState<number | "">("");
     const [selectedPlatformId, setSelectedPlatformId] = useState<number | "">("");
+
+    const addGameRef = useRef<HTMLDivElement>(null);
 
     function clearValidationError(field: keyof typeof validationErrors){
         setValidationErrors(currentErrors => ({
@@ -210,6 +212,8 @@ function GamesPage() {
             rating: rating,
             hoursPlayed: newHours
         }
+
+        const isPageFull = games.length >= pageSize;
         
         try{
             setIsLoading(true);
@@ -218,11 +222,16 @@ function GamesPage() {
 
             setGames(currentGames => [...currentGames, response]);
 
+            if(isPageFull){
+                setCurrentPage(prev => prev+1);
+            }
+
             setNewTitle("");
             setNewHours(0);
             setDeveloperId("");
             setSelectedGenreIds([]);
             setSelectedPlatformIds([]);
+            setSelectedGameStatus("Backlog");
             setRating(null);
             setIsAddFormVisible(false);
         }
@@ -381,14 +390,17 @@ function GamesPage() {
         
             {(isAddFormVisible || editingGame !== null) && (
             <form
-            onSubmit={(event) => {
-                event.preventDefault();
-                editingGame ? invokeUpdate(editingGame) : handleAddGame();
-            }}
-            className="mb-8 rounded-xl border border-slate-700 bg-slate-800 p-6"
+                onSubmit={(event) => {
+                    event.preventDefault();
+                    editingGame ? invokeUpdate(editingGame) : handleAddGame();
+                }}
+                className="mb-8 rounded-xl border border-slate-700 bg-slate-800 p-6"
             >
                 <div className="mb-8">
-                    <h2 className="mb-4 text-lg font-semibold text-white">
+                    <h2 
+                        className="mb-4 text-lg font-semibold text-white" 
+                        ref={addGameRef}
+                    >
                         Game information
                     </h2>
 
@@ -610,10 +622,17 @@ function GamesPage() {
             </form>
             )}
 
-            {!editingGame && (
+            {(!editingGame && !isAddFormVisible) && (
                 <button
                     type="button"
-                    onClick={() => setIsAddFormVisible(true)}
+                    onClick={
+                        () => { 
+                            setIsAddFormVisible(true)
+                            addGameRef.current?.scrollIntoView({
+                                behavior: "smooth",
+                                block: "start"
+                            });
+                    }}
                     className="mb-6 rounded-lg bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
                 >
                         + Add game
