@@ -11,8 +11,8 @@ import { Search, X } from "lucide-react";
 function GamesPage() {
     const [games, setGames] = useState<Game[]>([]);
     const [currentPage, setCurrentPage] = useState(1);
-    const [pageSize, setPageSize] = useState(9);
     const [totalPages, setTotalPages] = useState(0);
+    const pageSize = 9;
 
     const [newTitle, setNewTitle] = useState("");
     const [newHours, setNewHours] = useState(0);
@@ -845,6 +845,9 @@ function GamesPage() {
                             </div>
                         </div>
                     )}
+                {games.length === 0 && (
+                    <p>NIE MA GIEREK CHŁOPIE</p>
+                )}
         </div>
     );
 }

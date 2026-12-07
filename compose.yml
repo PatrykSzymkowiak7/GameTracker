@@ -3,23 +3,40 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-
-    ports:
-      - "8080:8080"
-
     environment:
+      ASPNETCORE_URLS: "http://+:8080"
       ConnectionStrings__DefaultConnection: "Data Source=/app/data/GameTracker.db"
-      Jwt__Key: "${JWT_KEY}"
-      
+      Jwt__Key: "${JWT_KEY:?Set JWT_KEY in the root .env file}"
+    expose:
+      - "8080"
     volumes:
       - gametracker-data:/app/data
-      
     healthcheck:
-        test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/health/ready || exit 1"]
-        interval: 30s
-        timeout: 5s
-        retries: 3
-        start_period: 20s
+      test: ["CMD-SHELL", "curl --fail --silent http://127.0.0.1:8080/health/ready || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ""
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
 
 volumes:
   gametracker-data:
