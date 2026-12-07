@@ -1,7 +1,7 @@
 import type { ApiProblemDetails, AuthResponse, LoginRequest, RegisterRequest } from "../types/auth";
-import { apiRequest } from "../api/apiClient";
+import { API_BASE_URL } from "../config/api";
 
-const API_AUTH_URL = "https://localhost:7089/api/auth";
+const API_AUTH_URL = `${API_BASE_URL}/api/auth`;
 
 async function login(credentials: LoginRequest): Promise<AuthResponse> {
     const response = await postJson(

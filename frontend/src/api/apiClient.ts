@@ -1,12 +1,13 @@
 import { UnauthorizedError } from "../errors/UnauthorizedError";
 import { type ApiProblemDetails } from "../types/auth";
+import { API_BASE_URL } from "../config/api";
 
 export async function apiRequest<T>(
     endpoint: string,
     token: string,
     options?: RequestInit
 ): Promise<T>{
-    const response = await fetch("https://localhost:7089" + endpoint, 
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, 
         {
             ...options,
             headers: { 
