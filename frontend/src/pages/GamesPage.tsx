@@ -845,9 +845,6 @@ function GamesPage() {
                             </div>
                         </div>
                     )}
-                {games.length === 0 && (
-                    <p>NIE MA GIEREK CHŁOPIE</p>
-                )}
         </div>
     );
 }
