@@ -279,7 +279,7 @@ function SettingsPage(){
 
                                 <p className="mt-3 text-sm leading-relaxed text-slate-300">
                                     Are you sure you want to permanently delete your account?
-                                    ALl your games and associated data will also be deleted.
+                                    All your games and associated data will also be deleted.
                                 </p>
 
                                 <p className="mt-3 text-sm font-medium text-red-400">

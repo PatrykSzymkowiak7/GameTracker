@@ -49,6 +49,11 @@ function GamesPage() {
 
     const addGameRef = useRef<HTMLDivElement>(null);
 
+    const [showDeleteModal, setShowDeleteModal] = useState(false);
+    const [deleteError, setDeleteError] = useState("");
+    const [deletingGameId, setDeletingGameId] = useState<number | null>(null);
+    const [isDeletingGame, setIsDeletingGame] = useState(false);
+
     function clearValidationError(field: keyof typeof validationErrors){
         setValidationErrors(currentErrors => ({
             ...currentErrors,
@@ -188,6 +193,11 @@ function GamesPage() {
 
         setIsAddFormVisible(false);
         setError(null);
+
+        addGameRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
     }
 
     async function handleAddGame() {
@@ -251,30 +261,23 @@ function GamesPage() {
         }
     }
 
-    async function handleDelete(id: number){
-        setError(null);
-
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this game?"
-        );
-
-        if (!confirmed) {
-            return;
-        }
+    async function handleDelete(){
+        setDeleteError("");
+        setError("");
 
         if(!token){
             setError("Token is null");
             return;
         }
 
-        if(id <= 0){
+        if(deletingGameId === null || deletingGameId <= 0){
             setError("Id is not valid")
             return;
         }
 
         try{
-            setIsLoading(true);
-            await deleteGame(token, id);
+            setIsDeletingGame(true);
+            await deleteGame(token, deletingGameId);
             
             const result = await getGames(token, currentPage, pageSize, debouncedSearchTerm);
 
@@ -285,6 +288,8 @@ function GamesPage() {
 
             setGames(result.items);
             setTotalPages(result.totalPages);
+            setDeletingGameId(null);
+            setShowDeleteModal(false);
         }
         catch(error){
             if(error instanceof Error){
@@ -297,8 +302,14 @@ function GamesPage() {
             }
         }
         finally{
-            setIsLoading(false);
+            setIsDeletingGame(false);
         }
+    }
+
+    function handleDeleteModal(id: number)
+    {
+        setDeletingGameId(id);
+        setShowDeleteModal(true);
     }
 
     useEffect(() => {
@@ -725,7 +736,7 @@ function GamesPage() {
                             key={game.id} 
                             game={game} 
                             onEdit={handleEdit} 
-                            onDelete={handleDelete}
+                            onDelete={handleDeleteModal}
                         />
                     )))}
             </div>
@@ -777,6 +788,63 @@ function GamesPage() {
                     Next
                 </button>
             </div>
+
+            {showDeleteModal && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+                            <div
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="delete-modal-title"
+                                className="w-full max-w-md rounded-xl border border-slate-700 bg-slate-800 p-6 shadow-xl"
+                            >
+
+                                <h2
+                                    id="delete-modal-title"
+                                    className="text-xl font-bold text-white"
+                                >
+                                    Delete game?
+                                </h2>
+
+                                <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                                    Are you sure you want to permanently delete this game?
+                                </p>
+
+                                <p className="mt-3 text-sm font-medium text-red-400">
+                                    This action cannot be undone.
+                                </p>
+
+                                {deleteError && (
+                                    <p className="mt-4 text-sm text-red-400">
+                                        {deleteError}
+                                    </p>
+                                )}
+
+                                <div className="mt-6 flex justify-between gap-3">
+                                    <button
+                                        type="button"
+                                        disabled={isDeletingGame}
+                                        onClick={() => {
+                                            setShowDeleteModal(false);
+                                            setDeleteError("");
+                                            setDeletingGameId(null);
+                                        }}
+                                        className="rounded-lg border border-slate-600 px-4 py-2.5 font-medium text-slate-300 transition hover:bg-slate-700 disabled:opacity-50"
+                                    >
+                                        Cancel
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        disabled={isDeletingGame}
+                                        onClick={handleDelete}
+                                        className="rounded-lg bg-red-600 px-4 py-2.5 font-medium text-white transition hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        {isDeletingGame ? "Deleting..." : "Delete permanently"}
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
         </div>
     );
 }
