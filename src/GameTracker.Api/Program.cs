@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using GameTracker.Api.Extensions;
 using GameTracker.Infrastructure.Extensions;
 using GameTracker.Application.Extensions;
+using System.Diagnostics;
 
 const string frontendPolicy = "FrontendPolicy";
 
@@ -31,7 +32,24 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-using(var scope = app.Services.CreateScope())
+app.Use(async (context, next) =>
+{
+    var stopWatch = Stopwatch.StartNew();
+
+    await next();
+
+    stopWatch.Stop();
+
+    var logger = context.RequestServices
+        .GetRequiredService<ILogger<Program>>();
+
+    logger.LogInformation($"Request " +
+        $"{context.Request.Method}, " +
+        $"{context.Request.Path}, " +
+        $"took {stopWatch.ElapsedMilliseconds}ms");
+});
+
+using (var scope = app.Services.CreateScope())
 {
     var dbContext = scope.ServiceProvider.GetRequiredService<GameDbContext>();
 
