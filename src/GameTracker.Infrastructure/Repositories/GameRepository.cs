@@ -181,7 +181,7 @@ namespace GameTracker.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<GameStatistics> GetGameStatisticsAsync(int userId)
+        public async Task<GameStatisticResult> GetGameStatisticsAsync(int userId)
         {
             var games = _context.Games.Where(g => g.UserId == userId);
 
@@ -203,7 +203,7 @@ namespace GameTracker.Infrastructure.Repositories
                     group => group.Count()
                 );
 
-            GameStatistics statistics = new()
+            GameStatisticResult statistics = new()
             {
                 AverageRating = summary?.AverageRating ?? 0,
                 CompletedGames = summary?.CompletedGames ?? 0,
