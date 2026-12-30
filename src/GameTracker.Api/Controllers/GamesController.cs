@@ -71,7 +71,7 @@ namespace GameTracker.Api.Controllers
         [HttpGet("statistics")]
         public async Task<ActionResult<GameStatisticsDto>> GetGameStatistics()
         {
-            var statistics = await _gameService.GetGameStatisticsAsync();
+            var statistics = await _gameService.GetUserGameStatisticsAsync();
 
             return Ok(statistics);
         }

@@ -12,5 +12,6 @@ namespace GameTracker.Application.Interfaces
         Task<UserDto> GetCurrentUserAsync();
         Task ChangePasswordAsync(ChangePasswordDto dto);
         Task DeleteAccountAsync(DeleteAccountDto dto);
+        Task<int> GetAllUsersCountAsync();
     }
 }

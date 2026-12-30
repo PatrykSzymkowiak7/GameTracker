@@ -14,8 +14,6 @@ namespace GameTracker.Application.Extensions
         {
             services.AddScoped<IGameService, GameService>();
 
-            // Konfiguracja mapowania, jeżeli GameProfile
-            // znajduje się w projekcie Application.
             services.AddSingleton(provider =>
             {
                 var loggerFactory = provider.GetRequiredService<ILoggerFactory>();
@@ -31,6 +29,8 @@ namespace GameTracker.Application.Extensions
                 var config = provider.GetRequiredService<MapperConfiguration>();
                 return config.CreateMapper();
             });
+
+            services.AddScoped<IStatisticsService, StatisticsService>();
 
             return services;
         }

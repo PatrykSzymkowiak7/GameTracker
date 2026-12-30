@@ -1,4 +1,5 @@
 ﻿using GameTracker.Application.DTOs;
+using GameTracker.Application.Features.Statistics;
 using GameTracker.Domain.Entities;
 using System;
 using System.Collections.Generic;
@@ -22,6 +23,7 @@ namespace GameTracker.Application.Interfaces
         Task<IEnumerable<Genre>> GetAllGenresAsync();
         Task<IEnumerable<GamePlatform>> GetAllPlatformsAsync();
         Task<IEnumerable<Developer>> GetAllDevelopersAsync();
-        Task<GameStatisticResult> GetGameStatisticsAsync(int userId);
+        Task<UserGameStatisticResult> GetUserGameStatisticsAsync(int userId);
+        Task<GetStatisticsResult> GetStatisticsAsync(CancellationToken cancellationToken);
     }
 }
