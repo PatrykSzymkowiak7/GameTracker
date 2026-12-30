@@ -23,6 +23,7 @@ namespace GameTracker.Infrastructure.Data
         public DbSet<Developer> Developers => Set<Developer>();
         public DbSet<Genre> Genres => Set<Genre>();
         public DbSet<GamePlatform> Platforms => Set<GamePlatform>();
+        public DbSet<DataStatistic> Statistics => Set<DataStatistic>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

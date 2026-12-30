@@ -1,4 +1,5 @@
 ﻿using GameTracker.Application.DTOs;
+using GameTracker.Application.Features.Statistics;
 using GameTracker.Application.Interfaces;
 using GameTracker.Domain.Entities;
 using GameTracker.Domain.Enums;
@@ -181,7 +182,7 @@ namespace GameTracker.Infrastructure.Repositories
                 .ToListAsync();
         }
 
-        public async Task<GameStatisticResult> GetGameStatisticsAsync(int userId)
+        public async Task<UserGameStatisticResult> GetUserGameStatisticsAsync(int userId)
         {
             var games = _context.Games.Where(g => g.UserId == userId);
 
@@ -203,7 +204,7 @@ namespace GameTracker.Infrastructure.Repositories
                     group => group.Count()
                 );
 
-            GameStatisticResult statistics = new()
+            UserGameStatisticResult statistics = new()
             {
                 AverageRating = summary?.AverageRating ?? 0,
                 CompletedGames = summary?.CompletedGames ?? 0,
@@ -213,6 +214,24 @@ namespace GameTracker.Infrastructure.Repositories
             };
 
             return statistics;
+        }
+
+        public async Task<GetStatisticsResult> GetStatisticsAsync(CancellationToken cancellationToken)
+        {
+            var developersTask = _context.Developers.CountAsync(cancellationToken);
+            var genresTask = _context.Genres.CountAsync(cancellationToken);
+            var gamesTask = _context.Games.CountAsync(cancellationToken);
+            var usersTask = _context.Users.CountAsync(cancellationToken);
+
+            var result = await Task.WhenAll(developersTask, genresTask, gamesTask, usersTask);
+
+            return new GetStatisticsResult
+            {
+                DevelopersCount = result[0],
+                GenresCount = result[1],
+                GamesCount = result[2],
+                UsersCount = result[3]
+            };
         }
     }
 }

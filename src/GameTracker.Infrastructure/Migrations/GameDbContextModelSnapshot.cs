@@ -47,6 +47,37 @@ namespace GameTracker.Infrastructure.Migrations
                     b.ToTable("GameGenres", (string)null);
                 });
 
+            modelBuilder.Entity("GameTracker.Domain.Entities.DataStatistic", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DevelopersCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("GamesCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("GenresCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("StatisticType")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("UsersCount")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.ToTable("Statistics");
+                });
+
             modelBuilder.Entity("GameTracker.Domain.Entities.Developer", b =>
                 {
                     b.Property<int>("Id")
@@ -132,6 +163,9 @@ namespace GameTracker.Infrastructure.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
 
                     b.ToTable("Genres");
                 });
