@@ -2,7 +2,7 @@
 
 namespace GameTracker.Domain.Entities
 {
-    public class GameStatisticResult
+    public class UserGameStatisticResult
     {
         public int TotalGames { get; set; }
         public int TotalHoursPlayed { get; set; }

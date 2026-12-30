@@ -3,6 +3,7 @@ using GameTracker.Application.Exceptions;
 using GameTracker.Application.Interfaces;
 using GameTracker.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace GameTracker.Infrastructure.Services
 {
@@ -86,6 +87,11 @@ namespace GameTracker.Infrastructure.Services
 
                 throw new AccountDeleteException(string.Join(" ", errors));
             }
+        }
+
+        public async Task<int> GetAllUsersCountAsync()
+        {
+            return await _userManager.Users.CountAsync();
         }
     }
 }

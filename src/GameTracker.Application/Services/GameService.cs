@@ -178,9 +178,9 @@ namespace GameTracker.Application.Services
             return _mapper.Map<GameDto>(game);
         }
 
-        public async Task<GameStatisticsDto> GetGameStatisticsAsync()
+        public async Task<GameStatisticsDto> GetUserGameStatisticsAsync()
         {
-            var statistics = await _repository.GetGameStatisticsAsync(_currentUserService.UserId);
+            var statistics = await _repository.GetUserGameStatisticsAsync(_currentUserService.UserId);
 
             return _mapper.Map<GameStatisticsDto>(statistics);
         }
